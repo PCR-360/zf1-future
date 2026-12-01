@@ -5,22 +5,24 @@ on: [push, pull_request]
 jobs:
   phpstan:
     name: Analyze
-    runs-on: [ubuntu-latest]
+    runs-on: ubuntu-26.04
 
     steps:
+      # The analysed PHP versions are set in .phpstan.dist.neon (phpVersion). On PHP 7.4, PHPStan reports
+      # the methods with #[\ReturnTypeWillChange] as method.tentativeReturnType.
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: 7.4
+          php-version: 8.5
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Get composer cache directory
         id: composer-cache
         run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
 
       - name: Cache dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
@@ -30,7 +32,7 @@ jobs:
         run: composer install --prefer-dist --no-progress --ignore-platform-req=ext-*
 
       - name: Restore result cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: .phpstan.cache
           key: phpstan-result-cache-${{ github.run_id }}
@@ -41,8 +43,31 @@ jobs:
         run: XDEBUG_MODE=off php bin/phpstan.phar analyze --configuration .phpstan.dist.neon
 
       - name: Save result cache
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         if: always()
         with:
           path: .phpstan.cache
           key: phpstan-result-cache-${{ github.run_id }}
+  phpstan-latest:
+    name: Analyze with the latest PHPStan (experimental)
+    runs-on: ubuntu-26.04
+
+    # Shows what the next PHPStan update will report; a failing job does not fail the workflow
+    continue-on-error: true
+
+    steps:
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: 8.5
+
+      - uses: actions/checkout@v5
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-progress --ignore-platform-req=ext-*
+
+      - name: Update PHPStan to the latest release
+        run: composer update phpstan/phpstan phpstan/phpstan-phpunit --prefer-dist --no-progress --ignore-platform-req=ext-*
+
+      - name: PHPStan Static Analysis
+        run: XDEBUG_MODE=off php bin/phpstan.phar analyze --configuration .phpstan.latest.neon

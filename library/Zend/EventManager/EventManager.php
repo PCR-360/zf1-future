@@ -58,7 +58,7 @@ class Zend_EventManager_EventManager implements Zend_EventManager_EventCollectio
 
     /**
      * Static collections
-     * @var false|null|Zend_EventManager_StaticEventCollection
+     * @var Zend_EventManager_SharedEventCollection|false|null
      */
     protected $sharedCollections = null;
 
@@ -116,7 +116,7 @@ class Zend_EventManager_EventManager implements Zend_EventManager_EventCollectio
     /**
      * Get static collections container
      *
-     * @return false|Zend_EventManager_StaticEventCollection|null
+     * @return false|Zend_EventManager_SharedEventCollection|null
      */
     public function getSharedCollections()
     {
@@ -320,6 +320,7 @@ class Zend_EventManager_EventManager implements Zend_EventManager_EventCollectio
      */
     public function attachAggregate(Zend_EventManager_ListenerAggregate $aggregate, $priority = 1)
     {
+        // @phpstan-ignore arguments.count (optional priority, not part of the aggregate interface)
         return $aggregate->attach($this, $priority);
     }
 
@@ -432,7 +433,7 @@ class Zend_EventManager_EventManager implements Zend_EventManager_EventCollectio
      * delegate.
      *
      * @param  string           $event Event name
-     * @param  EventDescription $e
+     * @param  Zend_EventManager_EventDescription $e
      * @param  null|callable    $callback
      * @return Zend_EventManager_ResponseCollection
      */
@@ -527,7 +528,7 @@ class Zend_EventManager_EventManager implements Zend_EventManager_EventCollectio
      * Used to inject shared listeners and wildcard listeners.
      *
      * @param  Zend_Stdlib_PriorityQueue $masterListeners
-     * @param  Zend_Stdlib_PriorityQueue $listeners
+     * @param  Zend_Stdlib_PriorityQueue|array $listeners
      * @return void
      */
     protected function insertListeners($masterListeners, $listeners)

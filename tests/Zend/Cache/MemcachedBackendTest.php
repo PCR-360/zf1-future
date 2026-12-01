@@ -60,10 +60,13 @@ class Zend_Cache_MemcachedBackendTest extends Zend_Cache_CommonExtendedBackendTe
             'port' => TESTS_ZEND_CACHE_MEMCACHED_PORT,
             'persistent' => TESTS_ZEND_CACHE_MEMCACHED_PERSISTENT
         ];
+        // A closed port instead of a host name, so that the test does not depend on the DNS. The failed server is never
+        // retried: only save() suppresses the errors of the extension, a retry in load(), remove() or clean() fails the test
         $serverFail = [
-            'host' => 'not.exist',
-            'port' => TESTS_ZEND_CACHE_MEMCACHED_PORT,
-            'persistent' => TESTS_ZEND_CACHE_MEMCACHED_PERSISTENT
+            'host' => '127.0.0.1',
+            'port' => 1,
+            'persistent' => TESTS_ZEND_CACHE_MEMCACHED_PERSISTENT,
+            'retry_interval' => -1
         ];
         $options = [
             'servers' => [$serverValid, $serverFail]
@@ -78,6 +81,26 @@ class Zend_Cache_MemcachedBackendTest extends Zend_Cache_CommonExtendedBackendTe
         unset($this->_instance);
         // We have to wait after a memcache flush
         sleep(1);
+    }
+
+    /**
+     * flush() reports false as soon as one server of the pool is unreachable,
+     * so the whole-cache cleaning is tested with the reachable server only
+     */
+    public function testCleanModeAll()
+    {
+        $instance = new Zend_Cache_Backend_Memcached(['servers' => [[
+            'host'       => TESTS_ZEND_CACHE_MEMCACHED_HOST,
+            'port'       => TESTS_ZEND_CACHE_MEMCACHED_PORT,
+            'persistent' => TESTS_ZEND_CACHE_MEMCACHED_PERSISTENT,
+        ]]]);
+        $instance->save('data', 'cleanall');
+        $this->assertNotFalse($instance->test('cleanall'));
+
+        $this->assertTrue($instance->clean('all'));
+        $this->assertFalse($instance->test('cleanall'));
+        $this->assertFalse($this->_instance->test('bar'));
+        $this->assertFalse($this->_instance->test('bar2'));
     }
 
     /**

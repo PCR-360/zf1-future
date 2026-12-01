@@ -93,17 +93,17 @@ class Zend_Acl
     protected $_resources = [];
 
     /**
-     * @var Zend_Acl_Role_Interface
+     * @var Zend_Acl_Role_Interface|null
      */
     protected $_isAllowedRole     = null;
 
     /**
-     * @var Zend_Acl_Resource_Interface
+     * @var Zend_Acl_Resource_Interface|null
      */
     protected $_isAllowedResource = null;
 
     /**
-     * @var String
+     * @var String|null
      */
     protected $_isAllowedPrivilege = null;
 
@@ -399,7 +399,7 @@ class Zend_Acl
      * @param  Zend_Acl_Resource_Interface|string $resource
      * @param  Zend_Acl_Resource_Interface|string $inherit
      * @param  boolean                            $onlyParent
-     * @throws Zend_Acl_Resource_Registry_Exception
+     * @throws Zend_Acl_Exception
      * @return boolean
      */
     public function inherits($resource, $inherit, $onlyParent = false)
@@ -849,14 +849,14 @@ class Zend_Acl
             // query on all privileges
             do {
                 // depth-first search on $role if it is not 'allRoles' pseudo-parent
-                if (null !== $role && null !== ($result = $this->_roleDFSAllPrivileges($role, $resource, $privilege))) {
+                if (null !== $role && null !== ($result = $this->_roleDFSAllPrivileges($role, $resource))) {
                     return $result;
                 }
 
                 // look for rule on 'allRoles' psuedo-parent
                 if (null !== ($rules = $this->_getRules($resource, null))) {
                     foreach ($rules['byPrivilegeId'] as $privilege => $rule) {
-                        if (self::TYPE_DENY === ($ruleTypeOnePrivilege = $this->_getRuleType($resource, null, $privilege))) {
+                        if (self::TYPE_DENY === $this->_getRuleType($resource, null, $privilege)) {
                             return false;
                         }
                     }
@@ -968,7 +968,7 @@ class Zend_Acl
 
         if (null !== ($rules = $this->_getRules($resource, $role))) {
             foreach ($rules['byPrivilegeId'] as $privilege => $rule) {
-                if (self::TYPE_DENY === ($ruleTypeOnePrivilege = $this->_getRuleType($resource, $role, $privilege))) {
+                if (self::TYPE_DENY === $this->_getRuleType($resource, $role, $privilege)) {
                     return false;
                 }
             }
@@ -978,7 +978,7 @@ class Zend_Acl
         }
 
         $dfs['visited'][$role->getRoleId()] = true;
-        foreach ($this->_getRoleRegistry()->getParents($role) as $roleParentId => $roleParent) {
+        foreach ($this->_getRoleRegistry()->getParents($role) as $roleParent) {
             $dfs['stack'][] = $roleParent;
         }
 
@@ -1070,7 +1070,7 @@ class Zend_Acl
         }
 
         $dfs['visited'][$role->getRoleId()] = true;
-        foreach ($this->_getRoleRegistry()->getParents($role) as $roleParentId => $roleParent) {
+        foreach ($this->_getRoleRegistry()->getParents($role) as $roleParent) {
             $dfs['stack'][] = $roleParent;
         }
 
@@ -1120,6 +1120,7 @@ class Zend_Acl
         }
 
         // check assertion first
+        $assertionValue = null;
         if ($rule['assert']) {
             $assertion = $rule['assert'];
             $assertionValue = $assertion->assert(

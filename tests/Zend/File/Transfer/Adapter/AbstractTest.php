@@ -223,6 +223,14 @@ class Zend_File_Transfer_Adapter_AbstractTest extends TestCase
         $this->assertNull($this->adapter->getValidator('Alpha'));
     }
 
+    public function testValidatorNameWithSlashDoesNotMatchAnyValidator()
+    {
+        $this->adapter->addValidator('Count', false, 1);
+        $this->assertFalse($this->adapter->hasValidator('File/Count'));
+        $this->assertNull($this->adapter->getValidator('File/Count'));
+        $this->assertTrue($this->adapter->hasValidator('Count'));
+    }
+
     public function testAdapterShouldAllowPullingValidatorsByFile()
     {
         $this->adapter->addValidator('Alpha', false, false, 'foo');
@@ -418,6 +426,14 @@ class Zend_File_Transfer_Adapter_AbstractTest extends TestCase
         $this->assertNull($this->adapter->getFilter('Alpha'));
     }
 
+    public function testFilterNameWithSlashDoesNotMatchAnyFilter()
+    {
+        $this->adapter->addFilter('Alpha');
+        $this->assertFalse($this->adapter->hasFilter('Filter/Alpha'));
+        $this->assertNull($this->adapter->getFilter('Filter/Alpha'));
+        $this->assertTrue($this->adapter->hasFilter('Alpha'));
+    }
+
     public function testAdapterShouldAllowPullingFiltersByFile()
     {
         $this->adapter->addFilter('Alpha', false, 'foo');
@@ -530,6 +546,18 @@ class Zend_File_Transfer_Adapter_AbstractTest extends TestCase
             $this->assertTrue(in_array($file, ['bar', 'baz']));
             $this->assertEquals($directory, $destination);
         }
+    }
+
+    public function testGetOptionsWithoutFilesReturnsAnEmptyArray()
+    {
+        $adapter = new class extends Zend_File_Transfer_Adapter_AbstractTest_MockAdapter {
+            public function __construct()
+            {
+                $this->_files = [];
+            }
+        };
+
+        $this->assertSame([], $adapter->getOptions());
     }
 
     public function testSettingAndRetrievingOptions()
@@ -703,6 +731,7 @@ class Zend_File_Transfer_Adapter_AbstractTest extends TestCase
         $path = "/NoPath/To/File";
         $this->assertFalse($this->adapter->isPathWriteable($path));
         $this->assertTrue($this->adapter->isPathWriteable($this->adapter->_tmpDir));
+        $this->assertSame([], glob($this->adapter->_tmpDir . '/test.*'), 'the probe file is removed');
     }
 
     public function testFileSizeButNoFileFound()
@@ -856,17 +885,16 @@ class Zend_File_Transfer_Adapter_AbstractTest extends TestCase
      */
     public function testSetDestinationWithNonExistingPathShouldThrowException()
     {
-        if (getenv('CI')) {
-            $this->markTestIncomplete("Don't know why on gitlab action docker runner fail this test case");
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('Permission bits are not enforced for root, every directory is writable');
         }
-        // Create temporary directory
+        // Create a temporary directory without the execute bit, so no file can be created in it
         $directory = dirname(__FILE__) . '/_files/destination';
         if (!is_dir($directory)) {
             @mkdir($directory);
         }
         chmod($directory, 0655);
 
-        // Test
         try {
             $this->adapter->setDestination($directory);
             $this->fail('Destination is writable');
@@ -875,10 +903,10 @@ class Zend_File_Transfer_Adapter_AbstractTest extends TestCase
                 'The given destination is not writable',
                 $e->getMessage()
             );
+        } finally {
+            chmod($directory, 0755);
+            @rmdir($directory);
         }
-
-        // Remove temporary directory
-        @rmdir($directory);
     }
 }
 

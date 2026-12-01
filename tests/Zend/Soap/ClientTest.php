@@ -32,9 +32,6 @@ if (!defined('PHPUnit_MAIN_METHOD')) {
 /** Zend_Soap_Server */
 require_once 'Zend/Soap/Server.php';
 
-/** Zend_Soap_Client */
-require_once 'Zend/Soap/Client.php';
-
 require_once 'Zend/Config.php';
 
 /**
@@ -63,6 +60,26 @@ class Zend_Soap_ClientTest extends TestCase
         if (!extension_loaded('soap')) {
             $this->markTestSkipped('SOAP Extension is not loaded');
         }
+
+        require_once 'Zend/Soap/Client.php';
+    }
+
+    /**
+     * SoapClient::__doRequest() of PHP 8.5 has a sixth parameter, the URI parser class
+     */
+    public function testCommonClientTakesUriParserClass()
+    {
+        $received = null;
+        $callback = function () use (&$received) {
+            $received = func_get_args();
+            return '<response/>';
+        };
+        $client = new Zend_Soap_Client_Common($callback, null, ['location' => 'http://example.com/', 'uri' => 'http://example.com/']);
+
+        $response = $client->__doRequest('<request/>', 'http://example.com/', 'action', SOAP_1_1, false, 'Uri\\Rfc3986\\Uri');
+
+        $this->assertSame('<response/>', $response);
+        $this->assertSame([$client, '<request/>', 'http://example.com/', 'action', SOAP_1_1, false], $received);
     }
 
     public function testSetOptions()
@@ -325,6 +342,17 @@ class Zend_Soap_ClientTest extends TestCase
         );
     }
 
+    public function testLocalClientWithServerThatReturnsItsResponse()
+    {
+        $server = new Zend_Soap_Server(dirname(__FILE__) . '/_files/wsdl_example.wsdl');
+        $server->setClass('Zend_Soap_Client_TestClass');
+        $server->setReturnResponse(true);
+
+        $client = new Zend_Soap_Client_Local($server, dirname(__FILE__) . '/_files/wsdl_example.wsdl');
+
+        $this->assertSame('Hello World!', $client->testFunc2('World'));
+    }
+
     public function testGetLastRequest()
     {
         if (headers_sent()) {
@@ -557,6 +585,67 @@ class Zend_Soap_ClientTest extends TestCase
         $soap->setSoapClient($clientMock);
 
         $this->assertSame($clientMock, $soap->getSoapClient());
+    }
+
+    /**
+     * @dataProvider doRequestProvider
+     */
+    public function testDoRequestDelegatesToNativeTransport($one_way)
+    {
+        $clientMock = $this->getMockBuilder('Zend_Soap_Client_Common')
+                           ->disableOriginalConstructor()
+                           ->onlyMethods(['doRequest'])
+                           ->getMock();
+        $arguments = ['request', 'http://localhost/', 'urn:test#test', SOAP_1_1];
+        if ($one_way != null) {
+            $arguments[] = $one_way;
+        }
+        $clientMock->expects($this->once())
+                   ->method('doRequest')
+                   ->with(...$arguments)
+                   ->willReturn('response');
+
+        $soap = new Zend_Soap_Client();
+        $this->assertSame('response', $soap->_doRequest(
+            $clientMock, 'request', 'http://localhost/', 'urn:test#test', SOAP_1_1, $one_way
+        ));
+    }
+
+    /**
+     * @dataProvider doRequestProvider
+     */
+    public function testNativeTransportDoesNotReinvokeCallbackOrEmitDeprecation($one_way)
+    {
+        $soap = new Zend_Soap_Client();
+        $callbackCount = 0;
+        $client = new Zend_Soap_Client_Common(
+            function ($client, $request, $location, $action, $version, $oneWay = null) use ($soap, &$callbackCount) {
+                ++$callbackCount;
+                $this->assertSame(1, $callbackCount);
+                return $soap->_doRequest($client, $request, $location, $action, $version, $oneWay);
+            },
+            null,
+            ['uri' => 'urn:test', 'location' => '']
+        );
+
+        set_error_handler(function ($severity, $message, $file, $line) {
+            throw new ErrorException($message, 0, $severity, $file, $line);
+        }, E_DEPRECATED);
+        try {
+            $this->assertNull($client->__doRequest('request', '', 'urn:test#test', SOAP_1_1, $one_way));
+        } finally {
+            restore_error_handler();
+        }
+        $this->assertSame(1, $callbackCount);
+    }
+
+    public static function doRequestProvider()
+    {
+        return [
+            'default' => [null],
+            'two-way' => [0],
+            'one-way' => [1],
+        ];
     }
 }
 

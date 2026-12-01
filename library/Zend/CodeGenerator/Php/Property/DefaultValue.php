@@ -189,7 +189,7 @@ class Zend_CodeGenerator_Php_Property_DefaultValue extends Zend_CodeGenerator_Ph
      */
     protected function _getValidatedType($type)
     {
-        if (($constName = array_search($type, self::$_constants)) !== false) {
+        if (array_search($type, self::$_constants) !== false) {
             return $type;
         }
 
@@ -213,7 +213,6 @@ class Zend_CodeGenerator_Php_Property_DefaultValue extends Zend_CodeGenerator_Ph
                 return self::TYPE_STRING;
             case 'double':
             case 'float':
-            case 'integer':
                 return self::TYPE_NUMBER;
             case 'array':
                 return self::TYPE_ARRAY;
@@ -225,6 +224,32 @@ class Zend_CodeGenerator_Php_Property_DefaultValue extends Zend_CodeGenerator_Ph
             default:
                 return self::TYPE_OTHER;
         }
+    }
+
+    /**
+     * Wraps each array element in a DefaultValue instance for code generation.
+     *
+     * The array is walked with plain recursion: iterating it with a
+     * RecursiveArrayIterator would change values during the iteration and
+     * wrap objects in an ArrayIterator, which PHP 8.5 deprecates.
+     *
+     * @param  array $array
+     * @param  int   $depth
+     * @return array
+     */
+    protected function _prepareArrayValue(array $array, $depth)
+    {
+        $result = [];
+        foreach ($array as $key => $value) {
+            if (is_array($value)) {
+                $value = new self(['value' => $this->_prepareArrayValue($value, $depth + 1)]);
+            } elseif (!$value instanceof self) {
+                $value = new self(['value' => $value]);
+            }
+            $value->setArrayDepth($depth);
+            $result[$key] = $value;
+        }
+        return $result;
     }
 
     /**
@@ -246,18 +271,7 @@ class Zend_CodeGenerator_Php_Property_DefaultValue extends Zend_CodeGenerator_Ph
             $type = $this->_getAutoDeterminedType($value);
 
             if ($type == self::TYPE_ARRAY) {
-                $rii = new RecursiveIteratorIterator(
-                    $it = new RecursiveArrayIterator($value),
-                    RecursiveIteratorIterator::SELF_FIRST
-                    );
-                foreach ($rii as $curKey => $curValue) {
-                    if (!$curValue instanceof Zend_CodeGenerator_Php_Property_DefaultValue) {
-                        $curValue = new self(['value' => $curValue]);
-                        $rii->getSubIterator()->offsetSet($curKey, $curValue);
-                    }
-                    $curValue->setArrayDepth($rii->getDepth());
-                }
-                $value = $rii->getSubIterator()->getArrayCopy();
+                $value = $this->_prepareArrayValue((array) $value, 0);
             }
 
         }

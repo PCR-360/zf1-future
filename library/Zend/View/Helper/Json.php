@@ -78,7 +78,7 @@ class Zend_View_Helper_Json extends Zend_View_Helper_Abstract
              * Because this results in deprecated dynamic property assignment warnings, #[\AllowDynamicProperties] has
              * been specified for this class
              */
-            $data = Zend_Json::encode($data, null, $options);
+            $data = Zend_Json::encode($data, false, $options);
         }
         if (!$keepLayouts) {
             require_once 'Zend/Layout.php';

@@ -57,8 +57,8 @@ class Zend_Translate_Adapter_Qt extends Zend_Translate_Adapter {
      * @param  string  $locale    Locale/Language to add data for, identical with locale identifier,
      *                            see Zend_Locale for more information
      * @param  string  $filename  QT file to add, full path must be given for access
-     * @param  array   $option    OPTIONAL Options to use
-     * @throws Zend_Translation_Exception
+     * @param  array   $options   OPTIONAL Options to use
+     * @throws Zend_Translate_Exception
      * @return array
      */
     protected function _loadTranslationData($filename, $locale, array $options = [])
@@ -91,7 +91,10 @@ class Zend_Translate_Adapter_Qt extends Zend_Translate_Adapter {
                           xml_error_string(xml_get_error_code($this->_file)),
                           xml_get_current_line_number($this->_file),
                           $filename);
-            xml_parser_free($this->_file);
+            if (PHP_VERSION_ID < 80000) {
+                // phpcs:ignore PHPCompatibility.FunctionUse.RemovedFunctions.xml_parser_freeDeprecated -- called before PHP 8.0 only
+                xml_parser_free($this->_file);
+            }
             require_once 'Zend/Translate/Exception.php';
             throw new Zend_Translate_Exception($ex);
         }
@@ -99,6 +102,7 @@ class Zend_Translate_Adapter_Qt extends Zend_Translate_Adapter {
         return $this->_data;
     }
 
+    // @phpstan-ignore method.unusedParameter, method.unusedParameter (signature of the XML parser callback)
     private function _startElement($file, $name, $attrib)
     {
         switch(strtolower($name)) {
@@ -120,6 +124,7 @@ class Zend_Translate_Adapter_Qt extends Zend_Translate_Adapter {
         }
     }
 
+    // @phpstan-ignore method.unusedParameter (signature of the XML parser callback)
     private function _endElement($file, $name)
     {
         switch (strtolower($name)) {
@@ -140,6 +145,7 @@ class Zend_Translate_Adapter_Qt extends Zend_Translate_Adapter {
         }
     }
 
+    // @phpstan-ignore method.unusedParameter (signature of the XML parser callback)
     private function _contentElement($file, $data)
     {
         if ($this->_stag === true) {

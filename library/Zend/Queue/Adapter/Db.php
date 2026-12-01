@@ -175,7 +175,6 @@ class Zend_Queue_Adapter_Db extends Zend_Queue_Adapter_AdapterAbstract
      */
     public function isExists($name)
     {
-        $id = 0;
 
         try {
             $id = $this->getQueueId($name);
@@ -413,7 +412,7 @@ class Zend_Queue_Adapter_Db extends Zend_Queue_Adapter_AdapterAbstract
                      * setup our changes to the message
                      * md5() usage is safe -- only used to create unique identifier.
                      */
-                    $data['handle'] = md5(uniqid(rand(), true));
+                    $data['handle'] = md5(uniqid((string) rand(), true));
 
                     $update = [
                         'handle'  => $data['handle'],
@@ -488,7 +487,6 @@ class Zend_Queue_Adapter_Db extends Zend_Queue_Adapter_AdapterAbstract
      * $array['function name'] = true or false
      * true is supported, false is not supported.
      *
-     * @param  string $name
      * @return array
      */
     public function getCapabilities()

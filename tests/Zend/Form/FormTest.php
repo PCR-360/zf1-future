@@ -1279,6 +1279,19 @@ class Zend_Form_FormTest extends TestCase
         $this->assertSame($page3, $subforms['page3']);
     }
 
+    public function testAddSubFormsNamesSubFormGivenAloneInArrayByItsKey()
+    {
+        $page1 = new Zend_Form_SubForm();
+        $this->form->addSubForms([
+            'page1' => [$page1],
+            'page2' => [['legend' => 'Second page']],
+        ]);
+        $subforms = $this->form->getSubForms();
+        $this->assertEquals(['page1', 'page2'], array_keys($subforms));
+        $this->assertSame($page1, $subforms['page1']);
+        $this->assertSame('Second page', $subforms['page2']->getLegend());
+    }
+
     public function testSetSubFormsOverwritesExistingSubForms()
     {
         $this->testCanAddAndRetrieveMultipleSubForms();
@@ -2530,14 +2543,6 @@ class Zend_Form_FormTest extends TestCase
         $this->assertEquals(array_keys($data), array_keys($return), var_export($return, 1));
     }
 
-    /**
-     * @doesNotPerformAssertions
-     */
-    public function testPersistDataStoresDataInSession()
-    {
-        $this->markTestIncomplete('Zend_Form does not implement session storage at this time');
-    }
-
     public function testCanCheckIfErrorsAreRegistered()
     {
         $this->assertFalse($this->form->hasErrors());
@@ -3351,30 +3356,6 @@ class Zend_Form_FormTest extends TestCase
         $this->assertStringContainsString('Raising exception in decorator callback', $this->error);
     }
 
-    /**
-     * ZF-2718
-     */
-    public function testHiddenElementsGroupedWhenRendered()
-    {
-        $this->markTestIncomplete('Scheduling for future release');
-        $this->form->addElements([
-            ['type' => 'hidden', 'name' => 'first', 'options' => ['value' => 'first value']],
-            ['type' => 'text', 'name' => 'testone'],
-            ['type' => 'hidden', 'name' => 'second', 'options' => ['value' => 'second value']],
-            ['type' => 'text', 'name' => 'testtwo'],
-            ['type' => 'hidden', 'name' => 'third', 'options' => ['value' => 'third value']],
-            ['type' => 'text', 'name' => 'testthree'],
-        ]);
-        $html = $this->form->render($this->getView());
-        if (!preg_match('#(<input type="hidden" name="[^>].*>\s*){3}#', $html, $matches)) {
-            $this->fail('Hidden elements should be grouped');
-        }
-        foreach (['first', 'second', 'third'] as $which) {
-            $this->assertMatchesRegularExpression('#<input[^]*name="' . $which . '"#', $matches[0]);
-            $this->assertMatchesRegularExpression('#<input[^]*value="' . $which . ' value"#', $matches[0]);
-        }
-    }
-
     // Localization
 
     public function testTranslatorIsNullByDefault()
@@ -4046,7 +4027,13 @@ class Zend_Form_FormTest extends TestCase
         $form->reset();
         $test = $form->getValues();
         $this->assertNotEquals($values, $test);
-        $this->assertEquals(0, array_sum($test));
+        $filled = [];
+        array_walk_recursive($test, function ($value) use (&$filled) {
+            if ($value !== null && $value !== '') {
+                $filled[] = $value;
+            }
+        });
+        $this->assertSame([], $filled);
     }
 
     /**

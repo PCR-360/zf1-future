@@ -152,7 +152,6 @@ class Zend_Service_WindowsAzure_Storage_Table
 		        return [];
 		    }
 
-		    $entries = null;
 		    if (count($result->entry) > 1) {
 		        $entries = $result->entry;
 		    } else {
@@ -219,7 +218,7 @@ class Zend_Service_WindowsAzure_Storage_Table
 
         $requestBody = $this->_fillTemplate($requestBody, [
             'BaseUrl' => $this->getBaseUrl(),
-            'TableName' => htmlspecialchars($tableName),
+            'TableName' => htmlspecialchars($tableName, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401),
         	'Updated' => $this->isoDate(),
             'AccountName' => $this->_accountName
         ]);
@@ -295,7 +294,7 @@ class Zend_Service_WindowsAzure_Storage_Table
 	 *
 	 * @param string                              $tableName   Table name
 	 * @param Zend_Service_WindowsAzure_Storage_TableEntity $entity      Entity to insert
-	 * @return Zend_Service_WindowsAzure_Storage_TableEntity
+	 * @return Zend_Service_WindowsAzure_Storage_TableEntity|null
 	 * @throws Zend_Service_WindowsAzure_Exception
 	 */
 	public function insertEntity($tableName = '', ?Zend_Service_WindowsAzure_Storage_TableEntity $entity = null)
@@ -335,7 +334,6 @@ class Zend_Service_WindowsAzure_Storage_Table
         $headers['Content-Type'] = 'application/atom+xml';
 
 		// Perform request
-	    $response = null;
 	    if ($this->isInBatch()) {
 		    $this->getCurrentBatch()->enlistOperation($tableName, '', Zend_Http_Client::POST, $headers, true, $requestBody);
 		    return null;
@@ -396,7 +394,6 @@ class Zend_Service_WindowsAzure_Storage_Table
         }
 
 		// Perform request
-	    $response = null;
 	    if ($this->isInBatch()) {
 		    $this->getCurrentBatch()->enlistOperation($tableName . '(PartitionKey=\'' . $entity->getPartitionKey() . '\', RowKey=\'' . $entity->getRowKey() . '\')', '', Zend_Http_Client::DELETE, $headers, true, null);
 		    return null;
@@ -416,7 +413,7 @@ class Zend_Service_WindowsAzure_Storage_Table
 	 * @param string $partitionKey Partition key
 	 * @param string $rowKey       Row key
 	 * @param string $entityClass  Entity class name*
-	 * @return Zend_Service_WindowsAzure_Storage_TableEntity
+	 * @return Zend_Service_WindowsAzure_Storage_TableEntity|null
 	 * @throws Zend_Service_WindowsAzure_Exception
 	 */
 	public function retrieveEntityById($tableName, $partitionKey, $rowKey, $entityClass = 'Zend_Service_WindowsAzure_Storage_DynamicTableEntity')
@@ -557,7 +554,6 @@ class Zend_Service_WindowsAzure_Storage_Table
 		}
 
 		// Perform request
-	    $response = null;
 	    if ($this->isInBatch() && $this->getCurrentBatch()->getOperationCount() == 0) {
 		    $this->getCurrentBatch()->enlistOperation($tableName, $queryString, Zend_Http_Client::GET, [], true, null);
 		    $response = $this->getCurrentBatch()->commit();
@@ -578,7 +574,6 @@ class Zend_Service_WindowsAzure_Storage_Table
 		        return [];
 		    }
 
-		    $entries = null;
 		    if ($result->entry) {
     		    if (count($result->entry) > 1) {
     		        $entries = $result->entry;
@@ -665,7 +660,6 @@ class Zend_Service_WindowsAzure_Storage_Table
 	 */
 	public function mergeEntity($tableName = '', ?Zend_Service_WindowsAzure_Storage_TableEntity $entity = null, $verifyEtag = false, $properties = [])
 	{
-		$mergeEntity = null;
 		if (is_array($properties) && count($properties) > 0) {
 
 			// Build a new object
@@ -673,7 +667,7 @@ class Zend_Service_WindowsAzure_Storage_Table
 
 			// Keep only values mentioned in $properties
 			$azureValues = $entity->getAzureValues();
-			foreach ($azureValues as $key => $value) {
+			foreach ($azureValues as $value) {
 				if (in_array($value->Name, $properties)) {
 					$mergeEntity->setAzureProperty($value->Name, $value->Value, $value->Type);
 				}
@@ -769,7 +763,6 @@ class Zend_Service_WindowsAzure_Storage_Table
         }
 
 		// Perform request
-		$response = null;
 	    if ($this->isInBatch()) {
 		    $this->getCurrentBatch()->enlistOperation($tableName . '(PartitionKey=\'' . $entity->getPartitionKey() . '\', RowKey=\'' . $entity->getRowKey() . '\')', '', $httpVerb, $headers, true, $requestBody);
 		    return null;
@@ -841,7 +834,7 @@ class Zend_Service_WindowsAzure_Storage_Table
 		        } else if (strtolower($azureValue->Type) == 'edm.datetime') {
 		        	$value[] = $this->_convertToEdmDateTime($azureValue->Value);
 		        } else {
-		            $value[] = htmlspecialchars($azureValue->Value);
+		            $value[] = htmlspecialchars($azureValue->Value, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401);
 		        }
 		    }
 
@@ -858,7 +851,7 @@ class Zend_Service_WindowsAzure_Storage_Table
 	 * @param string $path Path
 	 * @param string $queryString Query string
 	 * @param string $httpVerb HTTP verb the request will use
-	 * @param array $headers x-ms headers to add
+	 * @param array|null $headers x-ms headers to add
 	 * @param boolean $forTableStorage Is the request for table storage?
 	 * @param mixed $rawData Optional RAW HTTP data to be sent over the wire
 	 * @param string $resourceType Resource type

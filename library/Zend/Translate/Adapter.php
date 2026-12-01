@@ -48,13 +48,13 @@ abstract class Zend_Translate_Adapter {
 
     /**
      * Internal value to see already routed languages
-     * @var array()
+     * @var array
      */
     private $_routed = [];
 
     /**
      * Internal cache for all adapters
-     * @var Zend_Cache_Core
+     * @var Zend_Cache_Core|null
      */
     protected static $_cache     = null;
 
@@ -120,8 +120,7 @@ abstract class Zend_Translate_Adapter {
      * Generates the adapter
      *
      * @param  string|array|Zend_Config $options Translation options for this adapter
-     * @param  string|array [$content]
-     * @param  string|Zend_Locale [$locale]
+     * Optional further arguments, read with func_get_args(): content (string|array) and locale (string|Zend_Locale).
      * @throws Zend_Translate_Exception
      * @return void
      */
@@ -246,7 +245,6 @@ abstract class Zend_Translate_Adapter {
         $options  = $options + $this->_options;
         if (is_string($options['content']) && is_dir($options['content'])) {
             $options['content'] = realpath($options['content']);
-            $prev = '';
             $iterator = new RecursiveIteratorIterator(
                 new RecursiveRegexIterator(
                     new RecursiveDirectoryIterator($options['content'], RecursiveDirectoryIterator::KEY_AS_PATHNAME),
@@ -329,7 +327,8 @@ abstract class Zend_Translate_Adapter {
             $this->_addTranslationData($options);
         }
 
-        if ((isset($this->_translate[$originate]) === true) && (count($this->_translate[$originate]) > 0)) {
+        $originateKey = $originate ?? '';
+        if ((isset($this->_translate[$originateKey]) === true) && (count($this->_translate[$originateKey]) > 0)) {
             $this->setLocale($originate);
         }
 
@@ -585,7 +584,7 @@ abstract class Zend_Translate_Adapter {
      * language is replaced and added otherwise
      *
      * @see    Zend_Locale
-     * @param  array|Zend_Config $content Translation data to add
+     * @param  array|Zend_Config $options Translation data to add
      * @throws Zend_Translate_Exception
      * @return $this
      */
@@ -991,7 +990,6 @@ abstract class Zend_Translate_Adapter {
     /**
      * Internal method to check if the given cache supports tags
      *
-     * @param Zend_Cache $cache
      */
     private static function _getTagSupportForCache()
     {

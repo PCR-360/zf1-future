@@ -370,7 +370,7 @@ class Zend_Ldap_Dn implements ArrayAccess
      * Do a case folding on a RDN
      *
      * @param  array  $part
-     * @param  string $caseFold
+     * @param  string|null $caseFold
      * @return array
      */
     protected static function _caseFoldRdn(array $part, $caseFold)
@@ -487,10 +487,8 @@ class Zend_Ldap_Dn implements ArrayAccess
             case self::ATTR_CASEFOLD_UPPER:
             case self::ATTR_CASEFOLD_LOWER:
                 return $caseFold;
-                break;
             default:
                 return $default;
-                break;
         }
     }
 
@@ -644,8 +642,6 @@ class Zend_Ldap_Dn implements ArrayAccess
          * to state 1. If a backslash (\) is encountered, state 3 is used to collect the
          * following character without engaging the logic of other states.
          */
-        $key = null;
-        $value = null;
         $slen = strlen($dn);
         $state = 1;
         $ko = $vo = 0;
@@ -725,7 +721,7 @@ class Zend_Ldap_Dn implements ArrayAccess
      * This method supports the creation of multi-valued RDNs
      * $part must contain an even number of elemets.
      *
-     * @param  array  $attribute
+     * @param  array  $part
      * @param  string $caseFold
      * @return string
      * @throws Zend_Ldap_Exception

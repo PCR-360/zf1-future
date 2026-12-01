@@ -99,7 +99,7 @@ class Zend_Config implements Countable, Iterator
      * facilitate easy access to the data.
      *
      * @param  array   $array
-     * @param  boolean $allowModifications
+     * @param  boolean|string $allowModifications
      * @return void
      */
     public function __construct(array $array, $allowModifications = false)
@@ -370,7 +370,7 @@ class Zend_Config implements Countable, Iterator
     public function setReadOnly()
     {
         $this->_allowModifications = false;
-        foreach ($this->_data as $key => $value) {
+        foreach ($this->_data as $value) {
             if ($value instanceof Zend_Config) {
                 $value->setReadOnly();
             }

@@ -374,7 +374,7 @@ class Zend_Log
      *   $log->log('message', Zend_Log::PRIORITY_NAME)
      *
      * @param  string  $method  priority name
-     * @param  string  $params  message to log
+     * @param  array   $params  message to log, optionally followed by the extras
      * @return void
      * @throws Zend_Log_Exception
      */
@@ -407,7 +407,7 @@ class Zend_Log
     /**
      * Log a message at a priority
      *
-     * @param  string   $message   Message to log
+     * @param  string|null   $message   Message to log
      * @param  integer  $priority  Priority of message
      * @param  mixed    $extras    Extra information to log in event
      * @return void
@@ -604,6 +604,7 @@ class Zend_Log
         }
         // Deprecated in PHP 8.4
         if (defined('E_STRICT') && version_compare(PHP_VERSION, '8.4.0', '<')) {
+            // phpcs:ignore PHPCompatibility.Constants.RemovedConstants.e_strictDeprecated -- used before PHP 8.4 only
             $this->_errorHandlerMap[E_STRICT] = Zend_Log::DEBUG;
         }
 

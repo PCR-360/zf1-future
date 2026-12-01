@@ -1,26 +1,5 @@
 <?php
 /**
- * Zend Framework
- *
- * LICENSE
- *
- * This source file is subject to the new BSD license that is bundled
- * with this package in the file LICENSE.txt.
- * It is also available through the world-wide-web at this URL:
- * http://framework.zend.com/license/new-bsd
- * If you did not receive a copy of the license and are unable to
- * obtain it through the world-wide-web, please send an email
- * to license@zend.com so we can send you a copy immediately.
- *
- * @category   Zend
- * @package    Zend_Cache
- * @subpackage UnitTests
- * @copyright  Copyright (c) 2005-2015 Zend Technologies USA Inc. (http://www.zend.com)
- * @license    http://framework.zend.com/license/new-bsd     New BSD License
- * @version    $Id$
- */
-
-/**
  * Zend_Cache
  */
 require_once 'Zend/Cache.php';
@@ -35,14 +14,12 @@ require_once 'CommonExtendedBackendTest.php';
  * @category   Zend
  * @package    Zend_Cache
  * @subpackage UnitTests
- * @copyright  Copyright (c) 2005-2015 Zend Technologies USA Inc. (http://www.zend.com)
- * @license    http://framework.zend.com/license/new-bsd     New BSD License
  * @group      Zend_Cache
  */
-class Zend_Cache_sqliteBackendTest extends Zend_Cache_CommonExtendedBackendTest
+class Zend_Cache_SqliteBackendTest extends Zend_Cache_CommonExtendedBackendTest
 {
     protected $_instance;
-    private $_cache_dir;
+    protected $_cache_dir;
 
     public function __construct($name = null, array $data = [], $dataName = '')
     {
@@ -131,5 +108,45 @@ class Zend_Cache_sqliteBackendTest extends Zend_Cache_CommonExtendedBackendTest
         $this->assertFalse($this->_instance->test('bar'));
 
         $this->assertGreaterThan(0, $this->_instance->test('bar2'));
+    }
+
+    public function testBinaryContentIsStoredUnchanged()
+    {
+        $data = "\x00\x01'\"\xff binary \x00 end";
+
+        $this->assertTrue($this->_instance->save($data, 'binary'));
+        $this->assertSame($data, $this->_instance->load('binary'));
+    }
+
+    public function testTagWithApostrophe()
+    {
+        $this->assertTrue($this->_instance->save('data', 'quoted', ["it's"]));
+
+        $this->assertSame(['quoted'], $this->_instance->getIdsMatchingTags(["it's"]));
+        $this->assertContains("it's", $this->_instance->getTags());
+        $this->assertTrue($this->_instance->clean(Zend_Cache::CLEANING_MODE_MATCHING_TAG, ["it's"]));
+        $this->assertFalse($this->_instance->test('quoted'));
+    }
+
+    public function testMetadatasOfUnknownId()
+    {
+        $this->assertFalse($this->_instance->getMetadatas('unknown'));
+    }
+
+    public function testFileThatIsNoSqlite3Database()
+    {
+        $file = $this->_cache_dir . 'old.db';
+        file_put_contents($file, '** This file contains an SQLite 2.1 database **' . str_repeat("\x00", 2048));
+
+        $backend = new Zend_Cache_Backend_Sqlite(['cache_db_complete_path' => $file]);
+        try {
+            $backend->load('foo');
+            $this->fail('Zend_Cache_Exception was expected but not thrown');
+        } catch (Zend_Cache_Exception $e) {
+            $this->assertStringContainsString('Impossible to build cache structure', $e->getMessage());
+        } finally {
+            unset($backend);
+            @unlink($file);
+        }
     }
 }

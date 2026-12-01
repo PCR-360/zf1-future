@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Rector\Config\RectorConfig;
-use Rector\CodeQuality\Rector as CodeQuality;
 use Rector\Php53\Rector as Php53;
 use Rector\Php54\Rector as Php54;
 use Rector\Php55\Rector as Php55;
@@ -20,14 +19,7 @@ return RectorConfig::configure()
         __DIR__ . '/library',
         __DIR__ . '/tests',
     ])
-    ->withRules([
-        CodeQuality\Class_\CompleteDynamicPropertiesRector::class
-    ])
     ->withSkip([
-        # see https://github.com/Shardj/zf1-future/pull/453
-        CodeQuality\Class_\CompleteDynamicPropertiesRector::class => [
-            __DIR__ . '/library/Zend/Pdf/Element.php',
-        ],
         Php53\FuncCall\DirNameFileConstantToDirConstantRector::class,
         Php53\Ternary\TernaryToElvisRector::class,
         Php54\Array_\LongArrayToShortArrayRector::class,
@@ -45,7 +37,10 @@ return RectorConfig::configure()
         __DIR__ . '/tests/Zend/Session/SessionTest.php',
     ])
     ->withConfiguredRule(RenameMethodRector::class, [
-        new MethodCallRename('Zend_Acl', 'add', 'addResource'),
+        new MethodCallRename(SplObjectStorage::class, 'attach', 'offsetSet'),
+        new MethodCallRename(SplObjectStorage::class, 'contains', 'offsetExists'),
+        new MethodCallRename(SplObjectStorage::class, 'detach', 'offsetUnset'),
+        new MethodCallRename(Zend_Acl::class, 'add', 'addResource'),
     ])
     ->withSets([
         LevelSetList::UP_TO_PHP_82
